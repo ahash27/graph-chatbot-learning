@@ -9,11 +9,11 @@ import os
 
 # 🔑 STEP 2: Setup API Keys
 GEMINI_API_KEY = "AIzaSyCZzNKMJi4YSo9Q4sUk12_txeCz5M3vQOQ"
-TAVILY_API_KEY = "tvly-your-api-key-here"  # You need to get this from tavily.com
+TAVILY_API_KEY = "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"
 
 # Configure Gemini
 genai.configure(api_key=GEMINI_API_KEY)
-gemini_model = genai.GenerativeModel('gemini-pro')
+gemini_model = genai.GenerativeModel('gemini-3-flash-preview')
 
 # Configure Tavily (you'll need to sign up at tavily.com for free API key)
 try:
@@ -74,6 +74,10 @@ def tavily_search_tool(state):
     """This tool searches the real internet using Tavily"""
     query = state["user_input"]
     
+    print(f"🌐 TAVILY SEARCH ACTIVATED!")
+    print(f"🔍 Query: '{query}'")
+    print(f"🔑 API Available: {tavily_available}")
+    
     try:
         if tavily_available:
             print(f"🌐 Searching the internet for: {query}")
@@ -84,6 +88,8 @@ def tavily_search_tool(state):
                 search_depth="basic",
                 max_results=3
             )
+            
+            print(f"� Raw results received: {len(search_results.get('results', []))} items")
             
             # Format the results
             if search_results and 'results' in search_results:
@@ -105,11 +111,12 @@ def tavily_search_tool(state):
                         'url': url
                     })
                 
-                print(f"✅ Found {len(formatted_results)} search results!")
+                print(f"✅ Successfully formatted {len(formatted_results)} search results!")
                 
             else:
                 result_text = f"🔍 No results found for '{query}'"
                 formatted_results = []
+                print("❌ No results in API response")
         
         else:
             # Fallback when Tavily is not available
@@ -185,12 +192,18 @@ def enhanced_router(state):
         })
         return "approval"
     
-    # Search detection
+    # Enhanced Search detection - more comprehensive keywords
     elif any(keyword in text for keyword in [
-        "search", "find", "what is", "who is", "when", "where", "how", 
-        "latest", "news", "current", "today", "recent", "weather"
+        "search", "find", "lookup", "google", "what is", "who is", "when is", "when did", 
+        "where is", "how to", "how do", "why is", "why did", "tell me about",
+        "latest", "news", "current", "today", "recent", "weather", "temperature",
+        "price of", "cost of", "information about", "details about", "facts about",
+        "wikipedia", "definition of", "meaning of", "explain what is", "what are",
+        "current events", "breaking news", "stock price", "exchange rate",
+        "time in", "population of", "capital of", "president of", "ceo of"
     ]):
         print("🤔 Router: Search query detected → Web Search")
+        print(f"🔍 Detected keywords in: '{state['user_input']}'")
         history.append({
             "step": "router", 
             "decision": "search", 
@@ -201,6 +214,7 @@ def enhanced_router(state):
     # AI chat detection (everything else)
     else:
         print("🤔 Router: General question → Gemini AI")
+        print(f"🤖 No search keywords found in: '{state['user_input']}'")
         history.append({
             "step": "router", 
             "decision": "ai_chat", 
